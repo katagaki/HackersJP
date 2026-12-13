@@ -174,7 +174,7 @@ struct StoryView: View {
     var threadMenu: some View {
         Menu {
             Button {
-                withAnimation {
+                withAnimation(.smooth.speed(2.0)) {
                     collapsedCommentIDs = Set(comments.filter {
                         $0.depth == 0 && $0.comment.item.kids?.isEmpty == false
                     }.map(\.id))
@@ -184,7 +184,7 @@ struct StoryView: View {
             }
             .disabled(comments.isEmpty)
             Button {
-                withAnimation {
+                withAnimation(.smooth.speed(2.0)) {
                     collapsedCommentIDs.removeAll()
                 }
             } label: {
@@ -207,7 +207,7 @@ struct StoryView: View {
     }
 
     func toggleCollapse(_ id: Int) {
-        withAnimation(.snappy) {
+        withAnimation(.smooth.speed(2.0)) {
             if collapsedCommentIDs.contains(id) {
                 collapsedCommentIDs.remove(id)
             } else {
