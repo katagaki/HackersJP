@@ -29,7 +29,6 @@ struct HNItemLocalizable: Identifiable, Equatable, Hashable, Codable {
         hasher.combine(id)
     }
 
-    // swiftlint:disable line_length
     func urlTranslated() -> String {
         if let itemURL = item.url,
            let url = URL(string: itemURL) {
@@ -43,7 +42,6 @@ struct HNItemLocalizable: Identifiable, Equatable, Hashable, Codable {
         }
         return ""
     }
-    // swiftlint:enable line_length
 
     func hostname() -> String? {
         if let url = item.url {

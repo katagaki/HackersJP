@@ -55,7 +55,6 @@ extension StoryManager {
         return correctlyOrderedStories
     }
 
-    // swiftlint:disable function_body_length
     func story(id: Int,
                translator: Translator,
                translationService: Int = 0,
@@ -136,5 +135,4 @@ extension StoryManager {
         cache(newItem: newLocalizableItem)
         return newLocalizableItem
     }
-    // swiftlint:enable function_body_length
 }
