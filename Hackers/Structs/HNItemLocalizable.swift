@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import HNKit
 import SwiftSoup
 import UIKit
 

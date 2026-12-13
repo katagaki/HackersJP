@@ -165,8 +165,10 @@ struct StoryView: View {
                        footerCurrent: fetchedCommentCount,
                        footerTotal: max(story.commentCount, fetchedCommentCount))
             .id(loadedRootCount * 2 + (isLoadingComments ? 1 : 0))
-            .task {
-                await loadNextCommentPage()
+            .onAppear {
+                Task {
+                    await loadNextCommentPage()
+                }
             }
         }
     }

@@ -5,17 +5,16 @@
 //  Created by シンジャスティン on 2023/08/28.
 //
 
-import Alamofire
 import FaviconFinder
 import Foundation
+import HNKit
 
 extension StoryManager {
 
     // MARK: - Items
 
     func fetchItem(id: Int) async throws -> HNItem {
-        try await AF.request("\(apiEndpoint)/item/\(id).json", method: .get)
-            .serializingDecodable(HNItem.self, decoder: JSONDecoder()).value
+        try await HNClient.shared.item(id: id)
     }
 
     // MARK: - Stories

@@ -9,7 +9,7 @@
 
 /* Begin PBXBuildFile section */
 		E4163D422F5D09A900708895 /* SQLite in Frameworks */ = {isa = PBXBuildFile; productRef = E4163D412F5D09A900708895 /* SQLite */; };
-		E477E7202A95D55A00517B72 /* Alamofire in Frameworks */ = {isa = PBXBuildFile; productRef = E477E71F2A95D55A00517B72 /* Alamofire */; };
+		E4A1B0012F60000000000001 /* HNKit in Frameworks */ = {isa = PBXBuildFile; productRef = E4A1B0022F60000000000001 /* HNKit */; };
 		E477E7252A95E33E00517B72 /* FaviconFinder in Frameworks */ = {isa = PBXBuildFile; productRef = E477E7242A95E33E00517B72 /* FaviconFinder */; };
 /* End PBXBuildFile section */
 
@@ -38,7 +38,7 @@
 			files = (
 				E4163D422F5D09A900708895 /* SQLite in Frameworks */,
 				E477E7252A95E33E00517B72 /* FaviconFinder in Frameworks */,
-				E477E7202A95D55A00517B72 /* Alamofire in Frameworks */,
+				E4A1B0012F60000000000001 /* HNKit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -81,7 +81,7 @@
 			);
 			name = Hackers;
 			packageProductDependencies = (
-				E477E71F2A95D55A00517B72 /* Alamofire */,
+				E4A1B0022F60000000000001 /* HNKit */,
 				E477E7242A95E33E00517B72 /* FaviconFinder */,
 				E4163D412F5D09A900708895 /* SQLite */,
 			);
@@ -115,7 +115,7 @@
 			);
 			mainGroup = E46652AB2A9463CB0048BA05;
 			packageReferences = (
-				E477E71E2A95D55900517B72 /* XCRemoteSwiftPackageReference "Alamofire" */,
+				E4A1B0032F60000000000001 /* XCLocalSwiftPackageReference "HNKit" */,
 				E477E7232A95E33E00517B72 /* XCRemoteSwiftPackageReference "FaviconFinder" */,
 				E4163D402F5D09A900708895 /* XCRemoteSwiftPackageReference "SQLite.swift" */,
 			);
@@ -378,6 +378,13 @@
 		};
 /* End XCConfigurationList section */
 
+/* Begin XCLocalSwiftPackageReference section */
+		E4A1B0032F60000000000001 /* XCLocalSwiftPackageReference "HNKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = HNKit;
+		};
+/* End XCLocalSwiftPackageReference section */
+
 /* Begin XCRemoteSwiftPackageReference section */
 		E4163D402F5D09A900708895 /* XCRemoteSwiftPackageReference "SQLite.swift" */ = {
 			isa = XCRemoteSwiftPackageReference;
@@ -385,14 +392,6 @@
 			requirement = {
 				kind = upToNextMajorVersion;
 				minimumVersion = 0.15.5;
-			};
-		};
-		E477E71E2A95D55900517B72 /* XCRemoteSwiftPackageReference "Alamofire" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/Alamofire/Alamofire.git";
-			requirement = {
-				kind = upToNextMinorVersion;
-				minimumVersion = 5.7.1;
 			};
 		};
 		E477E7232A95E33E00517B72 /* XCRemoteSwiftPackageReference "FaviconFinder" */ = {
@@ -411,10 +410,9 @@
 			package = E4163D402F5D09A900708895 /* XCRemoteSwiftPackageReference "SQLite.swift" */;
 			productName = SQLite;
 		};
-		E477E71F2A95D55A00517B72 /* Alamofire */ = {
+		E4A1B0022F60000000000001 /* HNKit */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = E477E71E2A95D55900517B72 /* XCRemoteSwiftPackageReference "Alamofire" */;
-			productName = Alamofire;
+			productName = HNKit;
 		};
 		E477E7242A95E33E00517B72 /* FaviconFinder */ = {
 			isa = XCSwiftPackageProductDependency;

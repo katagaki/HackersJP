@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import HNKit
 
 enum HNStoryType: Int, Codable, CaseIterable {
     case top = 0
@@ -20,13 +21,13 @@ enum HNStoryType: Int, Codable, CaseIterable {
         HNStoryType.feedSorts.contains(self)
     }
 
-    var jsonName: String {
+    var list: HNStoryList {
         switch self {
-        case .top: "topstories"
-        case .new: "newstories"
-        case .best: "beststories"
-        case .show: "showstories"
-        case .job: "jobstories"
+        case .top: .top
+        case .new: .new
+        case .best: .best
+        case .show: .show
+        case .job: .job
         }
     }
 

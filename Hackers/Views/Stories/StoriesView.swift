@@ -5,7 +5,7 @@
 //  Created by シンジャスティン on 2023/08/22.
 //
 
-import Alamofire
+import HNKit
 import SwiftUI
 
 struct StoriesView: View {
@@ -78,10 +78,7 @@ struct StoriesView: View {
 
     func refreshStoryIDs() async throws {
         setFooter(String(localized: "Loading.Stories"), .progress, 0, 0)
-        let jsonURL = "\(apiEndpoint)/\(type.jsonName).json"
-        storyIDs = try await AF.request(jsonURL, method: .get)
-            .serializingDecodable([Int].self,
-                                  decoder: JSONDecoder()).value
+        storyIDs = try await HNClient.shared.storyIDs(type.list)
     }
 
     func refreshStories(forPage page: Int, generation: Int) async {
@@ -201,8 +198,10 @@ struct StoriesView: View {
                 })
                 .listRowSeparator(.hidden)
                 .id(currentPage * 2 + (state == .readyForInteraction ? 1 : 0))
-                .task {
-                    await loadNextPage()
+                .onAppear {
+                    Task {
+                        await loadNextPage()
+                    }
                 }
             }
         }

@@ -20,3 +20,5 @@ A Hacker News app for Japanese readers.
 ## Building
 
 Open `Hackers.xcodeproj` in Xcode and build. Swift Package Manager dependencies are resolved automatically.
+
+Networking lives in the local `HNKit` package, which wraps the Hacker News Firebase API and the Algolia HN Search API. Run its tests with `swift test` in `HNKit/`.
