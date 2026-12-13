@@ -5,90 +5,38 @@
 //  Created by シンジャスティン on 2023/08/28.
 //
 
-import Alamofire
 import Foundation
-import MLKitTranslate
+import HNKit
 
 extension StoryManager {
 
     // MARK: - Comments
 
-    func fetchComments(ids: [Int],
-                       translator: Translator,
-                       translationService: Int = 0,
-                       fetchFreshComment: Bool = false,
-                       commentFetchedAction: @escaping () -> Void) async -> [HNItemLocalizable] {
-        let fetchedComments = await withTaskGroup(of: HNItemLocalizable?.self,
-                                      returning: [HNItemLocalizable].self, body: { group in
-            var comments: [HNItemLocalizable] = []
-            for id in ids {
-                group.addTask(priority: .high) {
-                    do {
-                        return try await self.comment(id: id,
-                                                      translator: translator,
-                                                      translationService: translationService,
-                                                      fetchFreshComment: fetchFreshComment)
-                    } catch {
-                        #if DEBUG
-                        debugPrint(error.localizedDescription)
-                        #endif
-                        return nil
-                    }
-                }
+    func comment(id: Int) async throws -> HNItemLocalizable {
+        let cachedComment = cachedItem(id: id)
+        let commentItem: HNItem
+        do {
+            commentItem = try await fetchItem(id: id)
+        } catch {
+            if let cachedComment {
+                return cachedComment
             }
-            for await result in group {
-                if let result = result {
-                    commentFetchedAction()
-                    comments.append(result)
-                }
-            }
-            return comments
-        })
-        var correctlyOrderedComments = [HNItemLocalizable]()
-        for id in ids {
-            if let fetchedComment = fetchedComments.first(where: { $0.id == id }) {
-                correctlyOrderedComments.append(fetchedComment)
-            }
+            throw error
         }
-        saveCache()
-        return correctlyOrderedComments
-    }
 
-    func comment(id: Int,
-                 translator: Translator,
-                 translationService: Int = 0,
-                 fetchFreshComment: Bool = false) async throws -> HNItemLocalizable {
-        #if DEBUG
-        debugPrint("[\(id)] Attempting to get comment from cache...")
-        #endif
-        if !fetchFreshComment,
-           let loadedComment = cache[id] {
-            return loadedComment
+        if var cachedComment, cachedComment.item.text == commentItem.text,
+           !cachedComment.textLocalized.isEmpty || commentItem.isRemoved || (commentItem.text ?? "").isEmpty {
+            if cachedComment.item.kids != commentItem.kids || cachedComment.item.isRemoved != commentItem.isRemoved {
+                cachedComment.item = commentItem
+                cache(newItem: cachedComment)
+            }
+            return cachedComment
         }
-        #if DEBUG
-        debugPrint("[\(id)] Attempting to fetch comment from API...")
-        #endif
-        let commentItem = try await AF.request("\(apiEndpoint)/item/\(id).json",
-                                             method: .get)
-            .serializingDecodable(HNItem.self,
-                                  decoder: JSONDecoder()).value
-        #if DEBUG
-        debugPrint("[\(id)] Creating localizable object...")
-        #endif
+
         var newLocalizableItem = HNItemLocalizable(item: commentItem)
-        #if DEBUG
-        debugPrint("[\(id)] Localizing text...")
-        #endif
-        if let textDeformatted = newLocalizableItem.textDeformatted() {
-            newLocalizableItem.textLocalized = try await translateText(
-                textDeformatted,
-                translator: translator,
-                translationService: translationService)
-        } else {
-            newLocalizableItem.textLocalized = try await translateText(
-                commentItem.text ?? "",
-                translator: translator,
-                translationService: translationService)
+        let textToTranslate = newLocalizableItem.textDeformatted() ?? commentItem.text ?? ""
+        if !commentItem.isRemoved, !textToTranslate.isEmpty {
+            newLocalizableItem.textLocalized = await translateText(textToTranslate)
         }
         newLocalizableItem.cacheDate = Date()
         cache(newItem: newLocalizableItem)
@@ -97,22 +45,43 @@ extension StoryManager {
 
     // MARK: - Nested Comment Tree Fetching
 
+    /// Fetches each root comment's whole subtree, delivering threads in their original order as soon as each is ready.
+    func fetchCommentThreads(rootIDs: [Int],
+                             commentFetchedAction: @escaping @Sendable () -> Void,
+                             threadFetchedAction: @escaping @MainActor ([FlatComment]) -> Void) async {
+        await withTaskGroup(of: (Int, [FlatComment]).self) { group in
+            for (index, rootID) in rootIDs.enumerated() {
+                group.addTask(priority: .high) {
+                    let thread = await self.fetchCommentTree(ids: [rootID],
+                                                             commentFetchedAction: commentFetchedAction)
+                    return (index, thread)
+                }
+            }
+            var pendingThreads: [Int: [FlatComment]] = [:]
+            var nextIndex = 0
+            for await (index, thread) in group {
+                pendingThreads[index] = thread
+                while let readyThread = pendingThreads.removeValue(forKey: nextIndex) {
+                    await threadFetchedAction(readyThread)
+                    nextIndex += 1
+                }
+            }
+        }
+        saveCache()
+    }
+
     func fetchCommentTree(ids: [Int],
                           depth: Int = 0,
-                          translator: Translator,
-                          translationService: Int = 0,
-                          fetchFreshComment: Bool = false,
-                          commentFetchedAction: @escaping () -> Void) async -> [FlatComment] {
+                          commentFetchedAction: @escaping @Sendable () -> Void) async -> [FlatComment] {
         let fetchedComments = await withTaskGroup(of: (Int, HNItemLocalizable?).self,
                                       returning: [Int: HNItemLocalizable].self) { group in
             var results = [Int: HNItemLocalizable]()
             for id in ids {
                 group.addTask(priority: .high) {
                     do {
-                        return (id, try await self.comment(id: id,
-                                                           translator: translator,
-                                                           translationService: translationService,
-                                                           fetchFreshComment: fetchFreshComment))
+                        let comment = try await self.comment(id: id)
+                        commentFetchedAction()
+                        return (id, comment)
                     } catch {
                         #if DEBUG
                         debugPrint(error.localizedDescription)
@@ -129,22 +98,16 @@ extension StoryManager {
             return results
         }
 
-        // Fetch all child subtrees concurrently
         let childTrees = await withTaskGroup(of: (Int, [FlatComment]).self,
                                               returning: [Int: [FlatComment]].self) { group in
             var trees = [Int: [FlatComment]]()
             for id in ids {
-                guard let comment = fetchedComments[id] else { continue }
-                if let kids = comment.item.kids, !kids.isEmpty {
-                    group.addTask(priority: .high) {
-                        let children = await self.fetchCommentTree(ids: kids,
-                                                                    depth: depth + 1,
-                                                                    translator: translator,
-                                                                    translationService: translationService,
-                                                                    fetchFreshComment: fetchFreshComment,
-                                                                    commentFetchedAction: commentFetchedAction)
-                        return (id, children)
-                    }
+                guard let kids = fetchedComments[id]?.item.kids, !kids.isEmpty else { continue }
+                group.addTask(priority: .high) {
+                    let children = await self.fetchCommentTree(ids: kids,
+                                                                depth: depth + 1,
+                                                                commentFetchedAction: commentFetchedAction)
+                    return (id, children)
                 }
             }
             for await (id, children) in group {
@@ -153,18 +116,16 @@ extension StoryManager {
             return trees
         }
 
-        // Assemble results in original order
         var result = [FlatComment]()
         for id in ids {
             guard let comment = fetchedComments[id] else { continue }
-            commentFetchedAction()
-            result.append(FlatComment(comment: comment, depth: depth))
-            if let children = childTrees[id] {
-                result.append(contentsOf: children)
+            let children = childTrees[id] ?? []
+            // Removed comments are only kept as placeholders so their replies stay in context
+            if comment.item.isRemoved && children.isEmpty {
+                continue
             }
-        }
-        if depth == 0 {
-            saveCache()
+            result.append(FlatComment(comment: comment, depth: depth))
+            result.append(contentsOf: children)
         }
         return result
     }

@@ -13,8 +13,13 @@ class StoryManager: ObservableObject {
     let encoder = JSONEncoder()
     let decoder = JSONDecoder()
 
-    var cache: [Int: HNItemLocalizable] = [:]
+    private var cacheStorage: [Int: HNItemLocalizable] = [:]
+    private let cacheLock = NSLock()
     @Published var cacheSize: Int64 = 0
+
+    @Published private(set) var readStoryIDs: Set<Int> = []
+    private var readStoryOrder: [Int] = []
+    private let readStoryLimit = 2000
 
     let database: Connection?
 
@@ -47,6 +52,40 @@ class StoryManager: ObservableObject {
 
         migrateFromUserDefaults()
         loadCacheFromDB()
+        readStoryOrder = UserDefaults.standard.array(forKey: "ReadStoryIDs") as? [Int] ?? []
+        readStoryIDs = Set(readStoryOrder)
+    }
+
+    var cachedItems: [HNItemLocalizable] {
+        cacheLock.withLock { Array(cacheStorage.values) }
+    }
+
+    func cachedItem(id: Int) -> HNItemLocalizable? {
+        cacheLock.withLock { cacheStorage[id] }
+    }
+
+    func setCachedItem(_ item: HNItemLocalizable) {
+        cacheLock.withLock { cacheStorage[item.id] = item }
+    }
+
+    func removeCachedItems(where shouldRemove: (HNItemLocalizable) -> Bool) {
+        cacheLock.withLock { cacheStorage = cacheStorage.filter { !shouldRemove($0.value) } }
+    }
+
+    func isRead(_ id: Int) -> Bool {
+        readStoryIDs.contains(id)
+    }
+
+    func markAsRead(_ id: Int) {
+        guard !readStoryIDs.contains(id) else { return }
+        readStoryIDs.insert(id)
+        readStoryOrder.append(id)
+        if readStoryOrder.count > readStoryLimit {
+            let overflow = readStoryOrder.prefix(readStoryOrder.count - readStoryLimit)
+            readStoryIDs.subtract(overflow)
+            readStoryOrder.removeFirst(overflow.count)
+        }
+        UserDefaults.standard.set(readStoryOrder, forKey: "ReadStoryIDs")
     }
 
     private static func openDatabase() -> Connection? {
@@ -107,9 +146,9 @@ class StoryManager: ObservableObject {
                 item.cacheDate = row[colCacheDate]
                 loaded[row[colId]] = item
             }
-            cache = loaded
+            cacheLock.withLock { cacheStorage = loaded }
             #if DEBUG
-            debugPrint("\(cache.count) item(s) loaded from cache.")
+            debugPrint("\(loaded.count) item(s) loaded from cache.")
             #endif
             updateCacheSize()
         } catch {

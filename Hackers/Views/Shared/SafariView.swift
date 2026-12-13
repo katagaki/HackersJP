@@ -20,11 +20,6 @@ struct SafariView: UIViewControllerRepresentable {
             url: url,
             configuration: configuration)
         safariViewController.dismissButtonStyle = .close
-#if swift(>=5.9)
-        safariViewController.preferredControlTintColor = UIColor.accent
-#else
-        safariViewController.preferredControlTintColor = UIColor(named: "AccentColor")
-#endif
         safariViewController.hidesBottomBarWhenPushed = false
 
         return safariViewController
@@ -33,4 +28,9 @@ struct SafariView: UIViewControllerRepresentable {
     func updateUIViewController(_ safariViewController: SFSafariViewController, context: Context) {
 
     }
+}
+
+struct PresentedURL: Identifiable {
+    var id: URL { url }
+    let url: URL
 }

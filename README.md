@@ -15,20 +15,11 @@ A Hacker News app for Japanese readers.
 - Support for viewing comments
 - Opening story URLs
 - Sharing story and HN URLs
-- Automatic translation of story titles to Japanese using Google's ML Kit
+- Searching stories (via the HN Search API by Algolia)
+- On-device translation of titles and comments to Japanese using Apple Translation
 
 ## Building
 
-### Step 1: Update CocoaPods
+Open `Hackers.xcodeproj` in Xcode and build. Swift Package Manager dependencies are resolved automatically.
 
-You will need to install CocoaPods to build this project.
-The below command will clean up and re-install all CocoaPods in the project directory.
-
-```
-pod deintegrate
-pod update
-```
-
-### Step 2: Build with Xcode
-
-Once all CocoaPods have installed without any errors, open Xcode to build the project.
+Networking lives in the local `HNKit` package, which wraps the Hacker News Firebase API and the Algolia HN Search API. Run its tests with `swift test` in `HNKit/`.

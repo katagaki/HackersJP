@@ -6,36 +6,56 @@
 //
 
 import Foundation
+import HNKit
 
-enum HNStoryType: Int, Codable {
+enum HNStoryType: Int, Codable, CaseIterable {
     case top = 0
     case new = 1
     case best = 2
     case show = 3
     case job = 4
 
-    func getConfig() -> HNStoryConfiguration {
+    static let feedSorts: [HNStoryType] = [.top, .new, .best]
+
+    var isFeed: Bool {
+        HNStoryType.feedSorts.contains(self)
+    }
+
+    var list: HNStoryList {
         switch self {
-        case .top:
-            return HNStoryConfiguration(jsonName: "topstories",
-                                        viewTitle: NSLocalizedString("フィード", comment: ""))
-        case .new:
-            return HNStoryConfiguration(jsonName: "newstories",
-                                        viewTitle: NSLocalizedString("フィード", comment: ""))
-        case .best:
-            return HNStoryConfiguration(jsonName: "beststories",
-                                        viewTitle: NSLocalizedString("フィード", comment: ""))
-        case .show:
-            return HNStoryConfiguration(jsonName: "showstories",
-                                        viewTitle: NSLocalizedString("展示", comment: ""))
-        case .job:
-            return HNStoryConfiguration(jsonName: "jobstories",
-                                        viewTitle: NSLocalizedString("求人", comment: ""))
+        case .top: .top
+        case .new: .new
+        case .best: .best
+        case .show: .show
+        case .job: .job
         }
     }
-}
 
-struct HNStoryConfiguration {
-    var jsonName: String
-    var viewTitle: String
+    var viewTitle: String {
+        switch self {
+        case .top, .new, .best: String(localized: "Tab.Feed")
+        case .show: String(localized: "Tab.Show")
+        case .job: String(localized: "Tab.Jobs")
+        }
+    }
+
+    var sortTitle: String {
+        switch self {
+        case .top: String(localized: "Feed.Sort.Top")
+        case .new: String(localized: "Feed.Sort.New")
+        case .best: String(localized: "Feed.Sort.Best")
+        case .show: String(localized: "Tab.Show")
+        case .job: String(localized: "Tab.Jobs")
+        }
+    }
+
+    var sortSymbol: String {
+        switch self {
+        case .top: "flame"
+        case .new: "clock"
+        case .best: "star"
+        case .show: "sparkles"
+        case .job: "briefcase"
+        }
+    }
 }

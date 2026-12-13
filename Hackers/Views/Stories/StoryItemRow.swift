@@ -12,52 +12,36 @@ struct StoryItemRow: View {
     @EnvironmentObject var stories: StoryManager
     @EnvironmentObject var settings: SettingsManager
 
-    @Binding var story: HNItemLocalizable
-    @State var state: ViewState = .initialized
+    var story: HNItemLocalizable
 
     var body: some View {
-        if story.item.id != -1 {
-            VStack(alignment: .leading, spacing: 2.0) {
-                Text((settings.titleLanguage == 0 ?
-                      story.titleLocalized : story.item.title) ?? "")
-                    .font(.body)
-                    .layoutPriority(1)
+        VStack(alignment: .leading, spacing: 3.0) {
+            if story.hostname() != nil || story.isShowHNStory {
                 HStack(alignment: .center, spacing: 4.0) {
                     if let hostname = story.hostname() {
-                        Group {
-                            if let storedFaviconURL = story.faviconURL,
-                               let faviconURL = URL(string: storedFaviconURL) {
-                                AsyncImage(url: faviconURL) { image in
-                                    image
-                                        .resizable()
-                                        .clipShape(RoundedRectangle(cornerRadius: 2.0))
-                                        .transition(AnyTransition.opacity.animation(.default))
-                                } placeholder: {
-                                    Image(systemName: "globe")
-                                        .resizable()
-                                }
-                            } else {
-                                Image(systemName: "globe")
-                                    .resizable()
-                            }
-                        }
-                        .frame(width: 12, height: 12)
-                        .fixedSize()
+                        FaviconView(faviconURL: story.faviconURL, size: 12.0)
                         Text(hostname)
-                        Divider()
+                            .truncationMode(.middle)
                     }
                     if story.isShowHNStory {
-                        Text("展示")
-                        Divider()
+                        Text("Story.ShowHN")
+                            .font(.caption2.weight(.semibold))
+                            .padding(.horizontal, 5.0)
+                            .padding(.vertical, 1.0)
+                            .background(.accent.opacity(0.15), in: .capsule)
+                            .foregroundStyle(.accent)
                     }
-                    Text(Date(timeIntervalSince1970: TimeInterval(story.item.time)),
-                         style: .relative)
                 }
                 .font(.caption)
-                .lineLimit(1)
                 .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+                .lineLimit(1)
             }
+            Text(story.displayTitle(translated: settings.titleLanguage == 0))
+                .font(.body.weight(.medium))
+                .foregroundStyle(stories.isRead(story.id) ? .secondary : .primary)
+                .layoutPriority(1)
+            StoryMetadataView(story: story)
         }
+        .accessibilityElement(children: .combine)
     }
 }

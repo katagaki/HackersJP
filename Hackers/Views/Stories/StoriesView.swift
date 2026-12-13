@@ -5,9 +5,7 @@
 //  Created by シンジャスティン on 2023/08/22.
 //
 
-import Alamofire
-import FaviconFinder
-import MLKitTranslate
+import HNKit
 import SwiftUI
 
 struct StoriesView: View {
@@ -16,50 +14,33 @@ struct StoriesView: View {
     @EnvironmentObject var stories: StoryManager
     @EnvironmentObject var settings: SettingsManager
 
-    let translator = Translator.translator(
-        options: TranslatorOptions(sourceLanguage: .english,
-                                   targetLanguage: .japanese))
-
     @State var state: ViewState = .initialized
     @State var type: HNStoryType
     @State var storyIDs: [Int] = []
     @State var displayedStories: [HNItemLocalizable] = []
-    @State var selectedStory: HNItemLocalizable?
+    @State var presentedURL: PresentedURL?
     @State var footerMode: FooterDisplayMode = .progress
-    @State var footerText: String = NSLocalizedString("準備中…", comment: "")
+    @State var footerText: String = String(localized: "Loading.Preparing")
     @State var footerCurrent: Int = 0
     @State var footerTotal: Int = 0
     @State var currentPage: Int = 0
+    @State var loadGeneration: Int = 0
 
     var body: some View {
         navigationStack()
             .task {
                 if state == .initialized {
-                    do {
-                        try await downloadTranslationModel()
-                        await refreshAll()
-                    } catch {
-                        footerMode = .error
-                        footerText = error.localizedDescription
-                        state = .initialized
-                    }
+                    await initialLoad()
                 }
             }
-            .sheet(item: $selectedStory, onDismiss: {
-                selectedStory = nil
-            }, content: { story in
-                if settings.linkLanguage == 0 && settings.translationService == 0 {
-                    SafariView(url: URL(string: story.urlTranslated())!)
-                        .ignoresSafeArea()
-                } else {
-                    SafariView(url: URL(string: story.item.url!)!)
-                        .ignoresSafeArea()
-                }
-            })
-            .onChange(of: settings.feedSort) { _, _ in
-                Task {
-                    if type == .top || type == .new || type == .best {
-                        type = settings.feedSort
+            .sheet(item: $presentedURL) { presentedURL in
+                SafariView(url: presentedURL.url)
+                    .ignoresSafeArea()
+            }
+            .onChange(of: settings.feedSort) { _, newValue in
+                if type.isFeed {
+                    type = newValue
+                    Task {
                         await refreshAll()
                     }
                 }
@@ -71,15 +52,24 @@ struct StoriesView: View {
             }
     }
 
-    func refreshAll(usingCache useCache: Bool = true) async {
+    func initialLoad() async {
+        await refreshAll()
+    }
+
+    func refreshAll() async {
+        loadGeneration += 1
+        let generation = loadGeneration
         do {
             state = .loadingInitialData
-            displayedStories.removeAll()
             try await refreshStoryIDs()
+            guard generation == loadGeneration else { return }
+            displayedStories.removeAll()
             currentPage = 0
-            await refreshStories(forPage: currentPage, useCache: useCache)
+            await refreshStories(forPage: currentPage, generation: generation)
+            guard generation == loadGeneration else { return }
             state = .readyForInteraction
         } catch {
+            guard generation == loadGeneration else { return }
             footerMode = .error
             footerText = error.localizedDescription
             state = .initialized
@@ -87,42 +77,42 @@ struct StoriesView: View {
     }
 
     func refreshStoryIDs() async throws {
-        setFooter("記事を読み込み中…", .progress, 0, 1)
-        let jsonURL = "\(apiEndpoint)/\(type.getConfig().jsonName).json"
-        storyIDs = try await AF.request(jsonURL, method: .get)
-            .serializingDecodable([Int].self,
-                                  decoder: JSONDecoder()).value
-        setFooter("記事を読み込み中…", .progress, 1, 1)
+        setFooter(String(localized: "Loading.Stories"), .progress, 0, 0)
+        storyIDs = try await HNClient.shared.storyIDs(type.list)
     }
 
-    func refreshStories(forPage page: Int, useCache: Bool = true) async {
+    func refreshStories(forPage page: Int, generation: Int) async {
         let currentStartingIndex = page * settings.pageStoryCount
         let lastPageToFetch = min(storyIDs.count, currentStartingIndex + settings.pageStoryCount)
-        #if DEBUG
-        debugPrint("Loading stories from index \(currentStartingIndex) to \(lastPageToFetch)...")
-        #endif
+        guard currentStartingIndex < lastPageToFetch else { return }
         let idsToFetch = Array(storyIDs[currentStartingIndex..<lastPageToFetch])
-        setFooter("記事内容を読み込み中…", .progress, 0, idsToFetch.count)
-        let newlyFetchedStories = await stories.fetchStories(ids: idsToFetch,
-                                                             translator: translator,
-                                                             translationService: settings.translationService,
-                                                             fetchFreshStory: !useCache) {
-            footerCurrent += 1
+        setFooter(String(localized: "Loading.StoryContents"), .progress, 0, idsToFetch.count)
+        let newlyFetchedStories = await stories.fetchStories(ids: idsToFetch) {
+            Task { @MainActor in
+                footerCurrent += 1
+            }
         }
-        displayedStories.append(contentsOf: newlyFetchedStories)
+        guard generation == loadGeneration else { return }
+        let existingIDs = Set(displayedStories.map(\.id))
+        displayedStories.append(contentsOf: newlyFetchedStories.filter { !existingIDs.contains($0.id) })
     }
 
-    func downloadTranslationModel() async throws {
-        if settings.translationService == 0 {
-            setFooter("翻訳用リソースをダウンロード中…", .progress, 0, 1)
-            try await translator.downloadModelIfNeeded()
-            setFooter("翻訳用リソースをダウンロード中…", .progress, 1, 1)
+    func loadNextPage() async {
+        guard !storyIDs.isEmpty, state == .readyForInteraction, currentPage < totalNumberOfPages() - 1 else {
+            return
+        }
+        let generation = loadGeneration
+        state = .loadingIntermediaryData
+        currentPage += 1
+        await refreshStories(forPage: currentPage, generation: generation)
+        if generation == loadGeneration {
+            state = .readyForInteraction
         }
     }
 
     func setFooter(_ text: String, _ mode: FooterDisplayMode, _ current: Int, _ total: Int) {
         footerMode = mode
-        footerText = NSLocalizedString(text, comment: "")
+        footerText = text
         footerCurrent = current
         footerTotal = total
     }
@@ -131,26 +121,26 @@ struct StoriesView: View {
         return Int(ceil(Double(storyIDs.count) / Double(settings.pageStoryCount)))
     }
 
+    func open(_ story: HNItemLocalizable) {
+        guard let url = story.articleURL else { return }
+        stories.markAsRead(story.id)
+        presentedURL = PresentedURL(url: url)
+    }
+
     @ViewBuilder
     func navigationStack() -> some View {
         switch type {
         case .show:
             NavigationStack(path: $navigationManager.showTabPath) {
                 storyList()
-                    .listStyle(.plain)
-                    .navigationTitle(type.getConfig().viewTitle)
             }
         case .job:
             NavigationStack(path: $navigationManager.jobsTabPath) {
                 storyList()
-                    .listStyle(.plain)
-                    .navigationTitle(type.getConfig().viewTitle)
             }
         default:
             NavigationStack(path: $navigationManager.feedTabPath) {
                 storyList()
-                    .listStyle(.plain)
-                    .navigationTitle(type.getConfig().viewTitle)
             }
         }
     }
@@ -158,65 +148,60 @@ struct StoriesView: View {
     @ViewBuilder
     func storyList() -> some View {
         List {
-            ForEach($displayedStories) { $story in
-                if type == .job, story.item.url != nil {
-                        Button {
-                            selectedStory = story
-                        } label: {
-                            HStack {
-                                StoryItemRow(story: $story)
-                                Spacer()
-                            }
-                        }
-                        .contentShape(Rectangle())
-                } else {
-                    NavigationLink(value: story) {
-                        StoryItemRow(story: $story)
-                    }
-                }
+            ForEach(displayedStories) { story in
+                StoryListRow(story: story, opensArticleDirectly: type == .job, open: open)
             }
-            if storyIDs.count == 0 || currentPage < totalNumberOfPages() - 1 {
-                ListFooter(footerMode: $footerMode,
-                           footerText: $footerText,
-                           footerCurrent: $footerCurrent,
-                           footerTotal: $footerTotal)
+            if storyIDs.isEmpty || currentPage < totalNumberOfPages() - 1 || state != .readyForInteraction {
+                ListFooter(footerMode: footerMode,
+                           footerText: footerText,
+                           footerCurrent: footerCurrent,
+                           footerTotal: footerTotal,
+                           retryAction: {
+                    Task {
+                        await initialLoad()
+                    }
+                })
                 .listRowSeparator(.hidden)
-                .task {
-                    if storyIDs.count > 0 && state == .readyForInteraction && currentPage < totalNumberOfPages() - 1 {
-                        state = .loadingIntermediaryData
-                        currentPage += 1
-                        await refreshStories(forPage: currentPage)
-                        state = .readyForInteraction
+                .id(currentPage * 2 + (state == .readyForInteraction ? 1 : 0))
+                .onAppear {
+                    Task {
+                        await loadNextPage()
                     }
                 }
             }
         }
         .listStyle(.plain)
-        .hackersBackground()
         .navigationDestination(for: HNItemLocalizable.self, destination: { story in
             StoryView(story: story)
         })
         .refreshable {
-            if state == .readyForInteraction {
-                await refreshAll(usingCache: false)
+            if state == .readyForInteraction || state == .initialized {
+                await refreshAll()
             }
         }
         .toolbar {
-            if #available(iOS 26.0, *) {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    if settings.translationService == 0 && settings.titleLanguage == 0 {
-                        Image("TranslateBanner")
-                    }
-                }
-                .sharedBackgroundVisibility(.hidden)
-            } else {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    if settings.translationService == 0 && settings.titleLanguage == 0 {
-                        Image("TranslateBanner")
-                    }
+            if type.isFeed {
+                ToolbarItem(placement: .topBarLeading) {
+                    sortMenu
                 }
             }
         }
-        .navigationTitle(type.getConfig().viewTitle)
+        .navigationTitle(type.viewTitle)
+        .navigationSubtitle(type.isFeed ? type.sortTitle : "")
+    }
+
+    var sortMenu: some View {
+        Menu {
+            Picker(selection: $settings.feedSort) {
+                ForEach(HNStoryType.feedSorts, id: \.self) { sort in
+                    Label(sort.sortTitle, systemImage: sort.sortSymbol)
+                        .tag(sort)
+                }
+            } label: {
+                Text("More.Feed.Sort")
+            }
+        } label: {
+            Label("More.Feed.Sort", systemImage: "line.3.horizontal.decrease")
+        }
     }
 }

@@ -12,10 +12,6 @@ extension StoryManager {
 
     // MARK: - Cache
 
-    func usedCacheSpace() -> Int64 {
-        return cacheSize
-    }
-
     func cache(newItems: [HNItemLocalizable]) {
         for newItem in newItems {
             cache(newItem: newItem)
@@ -26,18 +22,13 @@ extension StoryManager {
         guard let database = database else { return }
         var newItemWithCacheDate = newItem
         newItemWithCacheDate.cacheDate = Date()
-        #if DEBUG
-        debugPrint("[\(newItem.item.id)] Caching...")
-        #endif
         do {
             let data = try encoder.encode(newItemWithCacheDate)
             try database.run(cacheTable.insert(or: .replace,
                                          colId <- newItemWithCacheDate.item.id,
                                          colData <- data,
                                          colCacheDate <- newItemWithCacheDate.cacheDate ?? Date()))
-            DispatchQueue.main.async { [self] in
-                cache[newItemWithCacheDate.item.id] = newItemWithCacheDate
-            }
+            setCachedItem(newItemWithCacheDate)
         } catch {
             #if DEBUG
             debugPrint("[\(newItem.item.id)] Failed to cache: \(error.localizedDescription)")
@@ -46,8 +37,6 @@ extension StoryManager {
     }
 
     func saveCache() {
-        // With SQLite, items are persisted on write, so this is now a no-op.
-        // Kept for API compatibility.
         updateCacheSize()
     }
 
@@ -56,9 +45,7 @@ extension StoryManager {
         do {
             try database.run(cacheTable.delete())
             try database.execute("VACUUM")
-            DispatchQueue.main.async { [self] in
-                cache.removeAll()
-            }
+            removeCachedItems { _ in true }
             updateCacheSize()
         } catch {
             #if DEBUG
@@ -79,16 +66,7 @@ extension StoryManager {
                 debugPrint("Removed \(deletedCount) stale item(s) from cache.")
             }
             #endif
-            // Also clean in-memory cache
-            DispatchQueue.main.async { [self] in
-                for (key, value) in cache {
-                    if let cacheDate = value.cacheDate, cacheDate < sevenDaysAgo {
-                        cache[key] = nil
-                    } else if value.cacheDate == nil {
-                        cache[key] = nil
-                    }
-                }
-            }
+            removeCachedItems { ($0.cacheDate ?? .distantPast) < sevenDaysAgo }
             updateCacheSize()
         } catch {
             #if DEBUG
