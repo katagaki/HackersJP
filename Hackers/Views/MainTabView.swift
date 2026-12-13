@@ -30,6 +30,9 @@ struct MainTabView: View {
             Tab("ViewTitle.More", systemImage: "ellipsis", value: TabType.more) {
                 MoreView()
             }
+            Tab(value: TabType.search, role: .search) {
+                SearchView()
+            }
         }
         .translationTask(translationManager.configuration) { session in
             await translationManager.run(session)

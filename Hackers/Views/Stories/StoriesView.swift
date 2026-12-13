@@ -149,42 +149,7 @@ struct StoriesView: View {
     func storyList() -> some View {
         List {
             ForEach(displayedStories) { story in
-                Group {
-                    if type == .job, story.item.url != nil {
-                        Button {
-                            open(story)
-                        } label: {
-                            StoryItemRow(story: story)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .contentShape(.rect)
-                        }
-                        .buttonStyle(.plain)
-                    } else {
-                        NavigationLink(value: story) {
-                            StoryItemRow(story: story)
-                        }
-                    }
-                }
-                .listRowInsets(.vertical, 6.0)
-                .contextMenu {
-                    storyContextMenu(story)
-                }
-                .swipeActions(edge: .leading) {
-                    if story.item.url != nil {
-                        Button {
-                            open(story)
-                        } label: {
-                            Label("Story.OpenArticle", systemImage: "safari")
-                        }
-                        .tint(.accent)
-                    }
-                }
-                .swipeActions(edge: .trailing) {
-                    ShareLink(item: story.hackerNewsURL) {
-                        Label("Story.ShareThread", systemImage: "square.and.arrow.up")
-                    }
-                    .tint(.blue)
-                }
+                StoryListRow(story: story, opensArticleDirectly: type == .job, open: open)
             }
             if storyIDs.isEmpty || currentPage < totalNumberOfPages() - 1 || state != .readyForInteraction {
                 ListFooter(footerMode: footerMode,
@@ -237,30 +202,6 @@ struct StoriesView: View {
             }
         } label: {
             Label("More.Feed.Sort", systemImage: "line.3.horizontal.decrease")
-        }
-    }
-
-    @ViewBuilder
-    func storyContextMenu(_ story: HNItemLocalizable) -> some View {
-        if story.item.url != nil {
-            Button {
-                open(story)
-            } label: {
-                Label("Story.OpenArticle", systemImage: "safari")
-            }
-            if let url = story.articleURL {
-                ShareLink(item: url) {
-                    Label("Story.ShareArticle", systemImage: "square.and.arrow.up")
-                }
-            }
-        }
-        ShareLink(item: story.hackerNewsURL) {
-            Label("Story.ShareThread", systemImage: "bubble.left.and.text.bubble.right")
-        }
-        Button {
-            UIPasteboard.general.url = story.articleURL ?? story.hackerNewsURL
-        } label: {
-            Label("Shared.CopyLink", systemImage: "link")
         }
     }
 }

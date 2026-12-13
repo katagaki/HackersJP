@@ -13,6 +13,7 @@ class NavigationManager: ObservableObject {
     @Published var jobsTabPath: [HNItemLocalizable] = []
     @Published var showTabPath: [HNItemLocalizable] = []
     @Published var moreTabPath: [ViewPath] = []
+    @Published var searchTabPath: [HNItemLocalizable] = []
 
     func popToRoot(for tab: TabType) {
         switch tab {
@@ -24,6 +25,8 @@ class NavigationManager: ObservableObject {
             showTabPath.removeAll()
         case .more:
             moreTabPath.removeAll()
+        case .search:
+            searchTabPath.removeAll()
         }
     }
 
@@ -37,6 +40,8 @@ class NavigationManager: ObservableObject {
             showTabPath.append(viewPath as! HNItemLocalizable)
         case .more:
             moreTabPath.append(viewPath as! ViewPath)
+        case .search:
+            searchTabPath.append(viewPath as! HNItemLocalizable)
         }
     }
 
@@ -57,6 +62,10 @@ class NavigationManager: ObservableObject {
         case .more:
             if !moreTabPath.isEmpty {
                 moreTabPath.removeLast()
+            }
+        case .search:
+            if !searchTabPath.isEmpty {
+                searchTabPath.removeLast()
             }
         }
     }

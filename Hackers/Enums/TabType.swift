@@ -12,4 +12,5 @@ enum TabType: Int {
     case jobs = 1
     case show = 2
     case more = 3
+    case search = 4
 }

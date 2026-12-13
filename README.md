@@ -15,6 +15,7 @@ A Hacker News app for Japanese readers.
 - Support for viewing comments
 - Opening story URLs
 - Sharing story and HN URLs
+- Searching stories (via the HN Search API by Algolia)
 - On-device translation of titles and comments to Japanese using Apple Translation
 
 ## Building
