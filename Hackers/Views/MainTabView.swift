@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import Translation
 
 struct MainTabView: View {
 
@@ -13,6 +14,7 @@ struct MainTabView: View {
     @EnvironmentObject var navigationManager: NavigationManager
     @EnvironmentObject var stories: StoryManager
     @EnvironmentObject var settings: SettingsManager
+    @ObservedObject var translationManager = TranslationManager.shared
 
     var body: some View {
         TabView(selection: $tabManager.selectedTab) {
@@ -28,6 +30,9 @@ struct MainTabView: View {
             Tab("ViewTitle.More", systemImage: "ellipsis", value: TabType.more) {
                 MoreView()
             }
+        }
+        .translationTask(translationManager.configuration) { session in
+            await translationManager.run(session)
         }
         .task {
             tabManager.selectedTab = TabType(rawValue: settings.startupTab) ?? .feed

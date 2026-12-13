@@ -66,19 +66,11 @@ struct MoreView: View {
     @ViewBuilder
     private var languageSection: some View {
         Section {
-            Picker("More.Language.Service", selection: $settings.translationService) {
-                Text("More.Language.Service.Google").tag(0)
-                Text("More.Language.Service.Apple").tag(1)
-            }
             Picker("More.Language.Titles", selection: $settings.titleLanguage) {
                 Text("Shared.Japanese").tag(0)
                 Text("Shared.English").tag(1)
             }
             Picker("More.Language.Comments", selection: $settings.commentLanguage) {
-                Text("Shared.Japanese").tag(0)
-                Text("Shared.English").tag(1)
-            }
-            Picker("More.Language.Articles", selection: $settings.linkLanguage) {
                 Text("Shared.Japanese").tag(0)
                 Text("Shared.English").tag(1)
             }
@@ -102,8 +94,6 @@ struct MoreView: View {
             }
             .tint(.primary)
             NavigationLink("More.Attributions", value: ViewPath.moreAttributions)
-        } footer: {
-            Text(verbatim: "\(settings.versionNumber) (\(settings.buildNumber))")
         }
     }
 }

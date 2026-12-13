@@ -6,7 +6,6 @@
 //
 
 import Alamofire
-import MLKitTranslate
 import SwiftUI
 
 struct StoriesView: View {
@@ -14,10 +13,6 @@ struct StoriesView: View {
     @EnvironmentObject var navigationManager: NavigationManager
     @EnvironmentObject var stories: StoryManager
     @EnvironmentObject var settings: SettingsManager
-
-    let translator = Translator.translator(
-        options: TranslatorOptions(sourceLanguage: .english,
-                                   targetLanguage: .japanese))
 
     @State var state: ViewState = .initialized
     @State var type: HNStoryType
@@ -58,14 +53,7 @@ struct StoriesView: View {
     }
 
     func initialLoad() async {
-        do {
-            try await downloadTranslationModel()
-            await refreshAll()
-        } catch {
-            footerMode = .error
-            footerText = error.localizedDescription
-            state = .initialized
-        }
+        await refreshAll()
     }
 
     func refreshAll() async {
@@ -102,9 +90,7 @@ struct StoriesView: View {
         guard currentStartingIndex < lastPageToFetch else { return }
         let idsToFetch = Array(storyIDs[currentStartingIndex..<lastPageToFetch])
         setFooter(String(localized: "Loading.StoryContents"), .progress, 0, idsToFetch.count)
-        let newlyFetchedStories = await stories.fetchStories(ids: idsToFetch,
-                                                             translator: translator,
-                                                             translationService: settings.translationService) {
+        let newlyFetchedStories = await stories.fetchStories(ids: idsToFetch) {
             Task { @MainActor in
                 footerCurrent += 1
             }
@@ -127,13 +113,6 @@ struct StoriesView: View {
         }
     }
 
-    func downloadTranslationModel() async throws {
-        if settings.translationService == 0 {
-            setFooter(String(localized: "Loading.TranslationModel"), .progress, 0, 0)
-            try await translator.downloadModelIfNeeded()
-        }
-    }
-
     func setFooter(_ text: String, _ mode: FooterDisplayMode, _ current: Int, _ total: Int) {
         footerMode = mode
         footerText = text
@@ -146,7 +125,7 @@ struct StoriesView: View {
     }
 
     func open(_ story: HNItemLocalizable) {
-        guard let url = story.articleURL(translated: settings.opensTranslatedArticles) else { return }
+        guard let url = story.articleURL else { return }
         stories.markAsRead(story.id)
         presentedURL = PresentedURL(url: url)
     }
@@ -241,26 +220,9 @@ struct StoriesView: View {
                     sortMenu
                 }
             }
-            if #available(iOS 26.0, *) {
-                ToolbarItem(placement: .topBarTrailing) {
-                    translateBanner
-                }
-                .sharedBackgroundVisibility(.hidden)
-            } else {
-                ToolbarItem(placement: .topBarTrailing) {
-                    translateBanner
-                }
-            }
         }
         .navigationTitle(type.viewTitle)
         .modifier(NavigationSubtitle(subtitle: type.isFeed ? type.sortTitle : nil))
-    }
-
-    @ViewBuilder
-    var translateBanner: some View {
-        if settings.translationService == 0 && settings.titleLanguage == 0 {
-            Image("TranslateBanner")
-        }
     }
 
     var sortMenu: some View {
@@ -286,7 +248,7 @@ struct StoriesView: View {
             } label: {
                 Label("Story.OpenArticle", systemImage: "safari")
             }
-            if let url = story.articleURL(translated: false) {
+            if let url = story.articleURL {
                 ShareLink(item: url) {
                     Label("Story.ShareArticle", systemImage: "square.and.arrow.up")
                 }
@@ -296,7 +258,7 @@ struct StoriesView: View {
             Label("Story.ShareThread", systemImage: "bubble.left.and.text.bubble.right")
         }
         Button {
-            UIPasteboard.general.url = story.articleURL(translated: false) ?? story.hackerNewsURL
+            UIPasteboard.general.url = story.articleURL ?? story.hackerNewsURL
         } label: {
             Label("Shared.CopyLink", systemImage: "link")
         }

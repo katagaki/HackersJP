@@ -8,7 +8,6 @@
 import Alamofire
 import FaviconFinder
 import Foundation
-import MLKitTranslate
 
 extension StoryManager {
 
@@ -22,9 +21,6 @@ extension StoryManager {
     // MARK: - Stories
 
     func fetchStories(ids: [Int],
-                      translator: Translator,
-                      translationService: Int = 0,
-                      fetchFreshStory: Bool = false,
                       storyFetchedAction: @escaping () -> Void) async -> [HNItemLocalizable] {
         let fetchedStories = await withTaskGroup(of: HNItemLocalizable?.self,
                                       returning: [Int: HNItemLocalizable].self, body: { group in
@@ -32,10 +28,7 @@ extension StoryManager {
             for id in ids {
                 group.addTask(priority: .high) {
                     do {
-                        return try await self.story(id: id,
-                                                    translator: translator,
-                                                    translationService: translationService,
-                                                    fetchFreshStory: fetchFreshStory)
+                        return try await self.story(id: id)
                     } catch {
                         #if DEBUG
                         debugPrint(error.localizedDescription)
@@ -56,10 +49,7 @@ extension StoryManager {
         return ids.compactMap { fetchedStories[$0] }
     }
 
-    func story(id: Int,
-               translator: Translator,
-               translationService: Int = 0,
-               fetchFreshStory: Bool = false) async throws -> HNItemLocalizable {
+    func story(id: Int) async throws -> HNItemLocalizable {
         let cachedStory = cachedItem(id: id)
         var storyItem: HNItem
         do {
@@ -77,7 +67,8 @@ extension StoryManager {
         }
 
         // Metadata such as score and replies changes often, but translations can be reused
-        if !fetchFreshStory, var cachedStory,
+        if var cachedStory,
+           !cachedStory.titleLocalized.isEmpty || (storyItem.title ?? "").isEmpty,
            cachedStory.item.title == storyItem.title,
            cachedStory.item.text == storyItem.text {
             cachedStory.item = storyItem
@@ -92,14 +83,12 @@ extension StoryManager {
 
         async let titleTranslation: String? = {
             guard let title = storyItem.title, !title.isEmpty else { return nil }
-            return try await self.translateText(title, translator: translator, translationService: translationService)
+            return await self.translateText(title)
         }()
 
         async let textTranslation: String = {
             guard !textToTranslate.isEmpty else { return "" }
-            return try await self.translateText(textToTranslate,
-                                                translator: translator,
-                                                translationService: translationService)
+            return await self.translateText(textToTranslate)
         }()
 
         async let faviconURL: String? = {
@@ -125,8 +114,8 @@ extension StoryManager {
             }
         }()
 
-        newLocalizableItem.titleLocalized = try await titleTranslation ?? ""
-        newLocalizableItem.textLocalized = try await textTranslation
+        newLocalizableItem.titleLocalized = await titleTranslation ?? ""
+        newLocalizableItem.textLocalized = await textTranslation
         newLocalizableItem.faviconURL = await faviconURL
         newLocalizableItem.cacheDate = Date()
         cache(newItem: newLocalizableItem)

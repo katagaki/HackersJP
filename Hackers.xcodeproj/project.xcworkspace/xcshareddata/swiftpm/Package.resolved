@@ -1,10 +1,10 @@
 {
-  "originHash" : "c1abe06ef9bca6b6ec6f49b636c290ebddbc4244786e5e85cd0f331ce4e65243",
+  "originHash" : "143e13dc888b8e78722812c4d911df576b1d0747ae8b3b8b31d686d145be6f8b",
   "pins" : [
     {
       "identity" : "alamofire",
       "kind" : "remoteSourceControl",
-      "location" : "https://github.com/Alamofire/Alamofire",
+      "location" : "https://github.com/Alamofire/Alamofire.git",
       "state" : {
         "revision" : "bc268c28fb170f494de9e9927c371b8342979ece",
         "version" : "5.7.1"
@@ -20,12 +20,12 @@
       }
     },
     {
-      "identity" : "komponents",
+      "identity" : "sqlite.swift",
       "kind" : "remoteSourceControl",
-      "location" : "https://github.com/katagaki/Komponents",
+      "location" : "https://github.com/stephencelis/SQLite.swift.git",
       "state" : {
-        "branch" : "main",
-        "revision" : "ac1ef7aefb1c4b5a0af65251cb8f14dd42bd1eb6"
+        "revision" : "964c300fb0736699ce945c9edb56ecd62eba27a3",
+        "version" : "0.16.0"
       }
     },
     {
@@ -33,8 +33,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/scinfu/SwiftSoup.git",
       "state" : {
-        "revision" : "8b6cf29eead8841a1fa7822481cb3af4ddaadba6",
-        "version" : "2.6.1"
+        "revision" : "6c7915e16f729857aec3e99068c361e58a00ed68",
+        "version" : "2.13.4"
       }
     }
   ],

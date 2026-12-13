@@ -36,25 +36,8 @@ struct HNItemLocalizable: Identifiable, Equatable, Hashable, Codable {
         hasher.combine(id)
     }
 
-    func articleURL(translated: Bool) -> URL? {
-        guard let itemURL = item.url, let url = URL(string: itemURL) else { return nil }
-        guard translated,
-              let host = url.host(),
-              var components = URLComponents(url: url, resolvingAgainstBaseURL: false) else {
-            return url
-        }
-        components.scheme = "https"
-        components.host = "\(host.replacingOccurrences(of: "-", with: "--").replacingOccurrences(of: ".", with: "-")).translate.goog"
-        components.port = nil
-        if components.path.isEmpty {
-            components.path = "/"
-        }
-        components.queryItems = (components.queryItems ?? []) + [
-            URLQueryItem(name: "_x_tr_sl", value: "auto"),
-            URLQueryItem(name: "_x_tr_tl", value: "ja"),
-            URLQueryItem(name: "_x_tr_hl", value: "ja")
-        ]
-        return components.url ?? url
+    var articleURL: URL? {
+        item.url.flatMap(URL.init(string:))
     }
 
     var date: Date {

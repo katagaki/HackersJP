@@ -5,17 +5,12 @@
 //  Created by シンジャスティン on 2023/08/25.
 //
 
-import MLKitTranslate
 import SwiftUI
 
 struct StoryView: View {
 
     @EnvironmentObject var settings: SettingsManager
     @EnvironmentObject var stories: StoryManager
-
-    let translator = Translator.translator(
-        options: TranslatorOptions(sourceLanguage: .english,
-                                   targetLanguage: .japanese))
 
     let commentPageSize = 10
 
@@ -88,17 +83,6 @@ struct StoryView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 threadMenu
             }
-            if #available(iOS 26.0, *) {
-                ToolbarSpacer(.fixed, placement: .topBarTrailing)
-                ToolbarItem(placement: .topBarTrailing) {
-                    translateBanner
-                }
-                .sharedBackgroundVisibility(.hidden)
-            } else {
-                ToolbarItem(placement: .topBarTrailing) {
-                    translateBanner
-                }
-            }
         }
         .sheet(item: $presentedURL) { presentedURL in
             SafariView(url: presentedURL.url)
@@ -139,19 +123,17 @@ struct StoryView: View {
     var actions: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(alignment: .center, spacing: 8) {
-                if let url = story.articleURL(translated: settings.opensTranslatedArticles) {
+                if let url = story.articleURL {
                     Button {
                         presentedURL = PresentedURL(url: url)
                     } label: {
                         Label("Story.OpenArticle", systemImage: "safari")
                     }
                     .buttonStyle(.borderedProminent)
-                    if let originalURL = story.articleURL(translated: false) {
-                        ShareLink(item: originalURL) {
-                            Label("Story.ShareArticle", systemImage: "square.and.arrow.up")
-                        }
-                        .buttonStyle(.bordered)
+                    ShareLink(item: url) {
+                        Label("Story.ShareArticle", systemImage: "square.and.arrow.up")
                     }
+                    .buttonStyle(.bordered)
                 }
                 ShareLink(item: story.hackerNewsURL) {
                     Label("Story.ShareThread", systemImage: "bubble.left.and.text.bubble.right")
@@ -242,13 +224,6 @@ struct StoryView: View {
         }
     }
 
-    @ViewBuilder
-    var translateBanner: some View {
-        if settings.showsTranslateBanner {
-            Image("TranslateBanner")
-        }
-    }
-
     func showsTranslation(for id: Int) -> Bool {
         (settings.commentLanguage == 0) != toggledTranslationIDs.contains(id)
     }
@@ -281,8 +256,6 @@ struct StoryView: View {
         var receivedCommentCount = 0
         await stories.fetchCommentThreads(
             rootIDs: pageIDs,
-            translator: translator,
-            translationService: settings.translationService,
             commentFetchedAction: {
                 Task { @MainActor in
                     if generation == loadGeneration {
@@ -306,9 +279,7 @@ struct StoryView: View {
     }
 
     func refresh() async {
-        if let freshStory = try? await stories.story(id: story.id,
-                                                     translator: translator,
-                                                     translationService: settings.translationService) {
+        if let freshStory = try? await stories.story(id: story.id) {
             story = freshStory
         }
         loadGeneration += 1

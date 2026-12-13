@@ -477,23 +477,6 @@
         }
       }
     },
-    "Loading.TranslationModel" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Downloading translation files…"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "翻訳用リソースをダウンロード中…"
-          }
-        }
-      }
-    },
     "More.Attributions" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -647,23 +630,6 @@
         }
       }
     },
-    "More.Language.Articles" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Articles"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "記事"
-          }
-        }
-      }
-    },
     "More.Language.Comments" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -694,57 +660,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "コメントを長押しすると、翻訳と原文を切り替えられます。"
-          }
-        }
-      }
-    },
-    "More.Language.Service" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Translation Service"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "翻訳サービス"
-          }
-        }
-      }
-    },
-    "More.Language.Service.Apple" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple Translate"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple翻訳"
-          }
-        }
-      }
-    },
-    "More.Language.Service.Google" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Google Translate"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Google翻訳"
           }
         }
       }

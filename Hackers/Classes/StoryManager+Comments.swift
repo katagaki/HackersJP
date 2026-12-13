@@ -6,16 +6,12 @@
 //
 
 import Foundation
-import MLKitTranslate
 
 extension StoryManager {
 
     // MARK: - Comments
 
-    func comment(id: Int,
-                 translator: Translator,
-                 translationService: Int = 0,
-                 fetchFreshComment: Bool = false) async throws -> HNItemLocalizable {
+    func comment(id: Int) async throws -> HNItemLocalizable {
         let cachedComment = cachedItem(id: id)
         let commentItem: HNItem
         do {
@@ -27,7 +23,8 @@ extension StoryManager {
             throw error
         }
 
-        if !fetchFreshComment, var cachedComment, cachedComment.item.text == commentItem.text {
+        if var cachedComment, cachedComment.item.text == commentItem.text,
+           !cachedComment.textLocalized.isEmpty || commentItem.isRemoved || (commentItem.text ?? "").isEmpty {
             if cachedComment.item.kids != commentItem.kids || cachedComment.item.isRemoved != commentItem.isRemoved {
                 cachedComment.item = commentItem
                 cache(newItem: cachedComment)
@@ -38,10 +35,7 @@ extension StoryManager {
         var newLocalizableItem = HNItemLocalizable(item: commentItem)
         let textToTranslate = newLocalizableItem.textDeformatted() ?? commentItem.text ?? ""
         if !commentItem.isRemoved, !textToTranslate.isEmpty {
-            newLocalizableItem.textLocalized = try await translateText(
-                textToTranslate,
-                translator: translator,
-                translationService: translationService)
+            newLocalizableItem.textLocalized = await translateText(textToTranslate)
         }
         newLocalizableItem.cacheDate = Date()
         cache(newItem: newLocalizableItem)
@@ -52,18 +46,12 @@ extension StoryManager {
 
     /// Fetches each root comment's whole subtree, delivering threads in their original order as soon as each is ready.
     func fetchCommentThreads(rootIDs: [Int],
-                             translator: Translator,
-                             translationService: Int = 0,
-                             fetchFreshComment: Bool = false,
                              commentFetchedAction: @escaping @Sendable () -> Void,
                              threadFetchedAction: @escaping @MainActor ([FlatComment]) -> Void) async {
         await withTaskGroup(of: (Int, [FlatComment]).self) { group in
             for (index, rootID) in rootIDs.enumerated() {
                 group.addTask(priority: .high) {
                     let thread = await self.fetchCommentTree(ids: [rootID],
-                                                             translator: translator,
-                                                             translationService: translationService,
-                                                             fetchFreshComment: fetchFreshComment,
                                                              commentFetchedAction: commentFetchedAction)
                     return (index, thread)
                 }
@@ -83,9 +71,6 @@ extension StoryManager {
 
     func fetchCommentTree(ids: [Int],
                           depth: Int = 0,
-                          translator: Translator,
-                          translationService: Int = 0,
-                          fetchFreshComment: Bool = false,
                           commentFetchedAction: @escaping @Sendable () -> Void) async -> [FlatComment] {
         let fetchedComments = await withTaskGroup(of: (Int, HNItemLocalizable?).self,
                                       returning: [Int: HNItemLocalizable].self) { group in
@@ -93,10 +78,7 @@ extension StoryManager {
             for id in ids {
                 group.addTask(priority: .high) {
                     do {
-                        let comment = try await self.comment(id: id,
-                                                             translator: translator,
-                                                             translationService: translationService,
-                                                             fetchFreshComment: fetchFreshComment)
+                        let comment = try await self.comment(id: id)
                         commentFetchedAction()
                         return (id, comment)
                     } catch {
@@ -123,9 +105,6 @@ extension StoryManager {
                 group.addTask(priority: .high) {
                     let children = await self.fetchCommentTree(ids: kids,
                                                                 depth: depth + 1,
-                                                                translator: translator,
-                                                                translationService: translationService,
-                                                                fetchFreshComment: fetchFreshComment,
                                                                 commentFetchedAction: commentFetchedAction)
                     return (id, children)
                 }
