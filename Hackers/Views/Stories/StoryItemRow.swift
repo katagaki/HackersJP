@@ -15,7 +15,7 @@ struct StoryItemRow: View {
     var story: HNItemLocalizable
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4.0) {
+        VStack(alignment: .leading, spacing: 3.0) {
             if story.hostname() != nil || story.isShowHNStory {
                 HStack(alignment: .center, spacing: 4.0) {
                     if let hostname = story.hostname() {
@@ -42,7 +42,6 @@ struct StoryItemRow: View {
                 .layoutPriority(1)
             StoryMetadataView(story: story)
         }
-        .padding(.vertical, 2.0)
         .accessibilityElement(children: .combine)
     }
 }

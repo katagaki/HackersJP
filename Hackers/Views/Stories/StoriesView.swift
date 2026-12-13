@@ -168,6 +168,7 @@ struct StoriesView: View {
                         }
                     }
                 }
+                .listRowInsets(.vertical, 6.0)
                 .contextMenu {
                     storyContextMenu(story)
                 }
