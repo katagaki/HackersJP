@@ -34,33 +34,22 @@ struct StoryView: View {
         loadedRootCount < rootCommentIDs.count
     }
 
-    var visibleComments: [(comment: FlatComment, hiddenReplyCount: Int)] {
-        var result: [(comment: FlatComment, hiddenReplyCount: Int)] = []
-        var collapsedIndex: Int?
-        for comment in comments {
-            if let index = collapsedIndex {
-                if comment.depth > result[index].comment.depth {
-                    result[index].hiddenReplyCount += 1
-                    continue
-                }
-                collapsedIndex = nil
-            }
-            result.append((comment, 0))
-            if collapsedCommentIDs.contains(comment.id) {
-                collapsedIndex = result.count - 1
-            }
-        }
-        return result
+    var commentTree: [CommentNode] {
+        CommentNode.tree(from: comments)
     }
 
     var body: some View {
-        List {
-            header
-            actions
-                .listRowInsets(EdgeInsets())
-            commentList
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 0.0) {
+                header
+                Divider()
+                    .padding(.leading, 16.0)
+                actions
+                Divider()
+                    .padding(.leading, 16.0)
+                commentList
+            }
         }
-        .listStyle(.plain)
         .environment(\.openURL, OpenURLAction { url in
             if url.scheme == "http" || url.scheme == "https" {
                 presentedURL = PresentedURL(url: url)
@@ -117,7 +106,8 @@ struct StoryView: View {
                     .padding(.top, 4.0)
             }
         }
-        .padding(.vertical, 4.0)
+        .padding(.horizontal, 16.0)
+        .padding(.vertical, 12.0)
     }
 
     var actions: some View {
@@ -148,28 +138,18 @@ struct StoryView: View {
 
     @ViewBuilder
     var commentList: some View {
-        ForEach(visibleComments, id: \.comment.id) { entry in
-            let flatComment = entry.comment
-            let hasChildren = flatComment.comment.item.kids?.isEmpty == false
-            CommentItemRow(
-                comment: flatComment.comment,
-                depth: flatComment.depth,
-                isCollapsed: collapsedCommentIDs.contains(flatComment.id),
-                hasChildren: hasChildren,
-                hiddenReplyCount: entry.hiddenReplyCount,
-                isOP: flatComment.comment.item.by != nil && flatComment.comment.item.by == story.item.by,
-                showsTranslation: showsTranslation(for: flatComment.id),
-                onToggleCollapse: hasChildren ? { toggleCollapse(flatComment.id) } : nil,
-                onToggleTranslation: { toggleTranslation(flatComment.id) }
-            )
-            .listRowInsets(EdgeInsets())
-            .listRowSeparator(.hidden)
+        ForEach(commentTree) { node in
+            CommentThreadView(node: node,
+                              collapsedIDs: collapsedCommentIDs,
+                              opUsername: story.item.by,
+                              showsTranslation: showsTranslation(for:),
+                              onToggleCollapse: toggleCollapse,
+                              onToggleTranslation: toggleTranslation)
         }
         if rootCommentIDs.isEmpty {
             ContentUnavailableView("Comment.Empty",
                                    systemImage: "bubble.left.and.bubble.right",
                                    description: Text("Comment.Empty.Description"))
-            .listRowSeparator(.hidden)
         } else if commentLoadFailed {
             ListFooter(footerMode: .error,
                        footerText: String(localized: "Comment.LoadFailed"),
@@ -179,13 +159,11 @@ struct StoryView: View {
                     await loadNextCommentPage()
                 }
             })
-            .listRowSeparator(.hidden)
         } else if hasMoreComments || isLoadingComments {
             ListFooter(footerMode: .progress,
                        footerText: String(localized: "Loading.Comments"),
                        footerCurrent: fetchedCommentCount,
                        footerTotal: max(story.commentCount, fetchedCommentCount))
-            .listRowSeparator(.hidden)
             .id(loadedRootCount * 2 + (isLoadingComments ? 1 : 0))
             .task {
                 await loadNextCommentPage()

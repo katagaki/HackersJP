@@ -39,17 +39,20 @@ struct CommentItemRow: View {
                 VStack(alignment: .leading, spacing: 4.0) {
                     header
                     if !isCollapsed {
-                        if comment.item.isRemoved {
-                            Text("Comment.Removed")
-                                .font(.subheadline)
-                                .italic()
-                                .foregroundStyle(.tertiary)
-                        } else {
-                            Text(comment.displayText(translated: showsTranslation))
-                                .font(.subheadline)
-                                .layoutPriority(1)
-                                .fixedSize(horizontal: false, vertical: true)
+                        Group {
+                            if comment.item.isRemoved {
+                                Text("Comment.Removed")
+                                    .font(.subheadline)
+                                    .italic()
+                                    .foregroundStyle(.tertiary)
+                            } else {
+                                Text(comment.displayText(translated: showsTranslation))
+                                    .font(.subheadline)
+                                    .layoutPriority(1)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
                         }
+                        .transition(.opacity)
                     }
                 }
                 .padding(.vertical, 10.0)
@@ -58,6 +61,7 @@ struct CommentItemRow: View {
             }
         }
         .padding(.leading, 16.0)
+        .clipped()
         .contentShape(.rect)
         .onTapGesture {
             if hasChildren {
