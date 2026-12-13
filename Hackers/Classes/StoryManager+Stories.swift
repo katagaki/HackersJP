@@ -80,9 +80,10 @@ extension StoryManager {
         var newLocalizableItem = HNItemLocalizable(item: storyItem)
         newLocalizableItem.isShowHNStory = isShowHN
         let textToTranslate = newLocalizableItem.textDeformatted() ?? storyItem.text ?? ""
+        let fetchedItem = storyItem
 
         async let titleTranslation: String? = {
-            guard let title = storyItem.title, !title.isEmpty else { return nil }
+            guard let title = fetchedItem.title, !title.isEmpty else { return nil }
             return await self.translateText(title)
         }()
 
@@ -95,7 +96,7 @@ extension StoryManager {
             if let cachedFavicon = cachedStory?.faviconURL {
                 return cachedFavicon
             }
-            guard let url = storyItem.url, let parsedURL = URL(string: url) else { return nil }
+            guard let url = fetchedItem.url, let parsedURL = URL(string: url) else { return nil }
             do {
                 let fetchedFavicon = try await FaviconFinder(
                     url: parsedURL,

@@ -222,7 +222,7 @@ struct StoriesView: View {
             }
         }
         .navigationTitle(type.viewTitle)
-        .modifier(NavigationSubtitle(subtitle: type.isFeed ? type.sortTitle : nil))
+        .navigationSubtitle(type.isFeed ? type.sortTitle : "")
     }
 
     var sortMenu: some View {
@@ -261,18 +261,6 @@ struct StoriesView: View {
             UIPasteboard.general.url = story.articleURL ?? story.hackerNewsURL
         } label: {
             Label("Shared.CopyLink", systemImage: "link")
-        }
-    }
-}
-
-struct NavigationSubtitle: ViewModifier {
-    var subtitle: String?
-
-    func body(content: Content) -> some View {
-        if #available(iOS 26.0, *), let subtitle {
-            content.navigationSubtitle(subtitle)
-        } else {
-            content
         }
     }
 }
