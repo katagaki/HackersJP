@@ -22,7 +22,6 @@ struct MoreLicensesView: View {
             }
         }
         .listStyle(.grouped)
-        .hackersBackground()
         .navigationTitle("More.Attributions")
         .navigationBarTitleDisplayMode(.inline)
     }

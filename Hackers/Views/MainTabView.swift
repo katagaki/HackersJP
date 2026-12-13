@@ -5,7 +5,6 @@
 //  Created by シンジャスティン on 2023/08/22.
 //
 
-import Alamofire
 import SwiftUI
 
 struct MainTabView: View {
@@ -17,30 +16,18 @@ struct MainTabView: View {
 
     var body: some View {
         TabView(selection: $tabManager.selectedTab) {
-            StoriesView(type: settings.feedSort)
-                .tabItem {
-                    Text("フィード")
-                    Image(systemName: "newspaper.fill")
-                }
-                .tag(TabType.feed)
-            StoriesView(type: .job)
-                .tabItem {
-                    Text("求人")
-                    Image(systemName: "info.bubble.fill")
-                }
-                .tag(TabType.jobs)
-            StoriesView(type: .show)
-                .tabItem {
-                    Text("展示")
-                    Image(systemName: "sparkles.rectangle.stack.fill")
-                }
-                .tag(TabType.show)
-            MoreView()
-                .tabItem {
-                    Text("その他")
-                    Image(systemName: "ellipsis")
-                }
-                .tag(TabType.more)
+            Tab("Tab.Feed", systemImage: "newspaper.fill", value: TabType.feed) {
+                StoriesView(type: settings.feedSort)
+            }
+            Tab("Tab.Jobs", systemImage: "briefcase.fill", value: TabType.jobs) {
+                StoriesView(type: .job)
+            }
+            Tab("Tab.Show", systemImage: "sparkles.rectangle.stack.fill", value: TabType.show) {
+                StoriesView(type: .show)
+            }
+            Tab("ViewTitle.More", systemImage: "ellipsis", value: TabType.more) {
+                MoreView()
+            }
         }
         .task {
             tabManager.selectedTab = TabType(rawValue: settings.startupTab) ?? .feed

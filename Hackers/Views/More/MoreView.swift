@@ -20,7 +20,6 @@ struct MoreView: View {
                 languageSection
                 aboutSection
             }
-            .hackersBackground()
             .navigationDestination(for: ViewPath.self, destination: { viewPath in
                 switch viewPath {
                 case .moreCache: CacheView()
@@ -28,27 +27,6 @@ struct MoreView: View {
                 default: Color.clear
                 }
             })
-            .onChange(of: settings.startupTab) { _, newValue in
-                settings.setStartupTab(newValue)
-            }
-            .onChange(of: settings.feedSort) { _, newValue in
-                settings.setFeedSort(newValue)
-            }
-            .onChange(of: settings.pageStoryCount) { _, newValue in
-                settings.setPageStoryCount(newValue)
-            }
-            .onChange(of: settings.titleLanguage) { _, newValue in
-                settings.setTitleLanguage(newValue)
-            }
-            .onChange(of: settings.commentLanguage) { _, newValue in
-                settings.setCommentLanguage(newValue)
-            }
-            .onChange(of: settings.linkLanguage) { _, newValue in
-                settings.setLinkLanguage(newValue)
-            }
-            .onChange(of: settings.translationService) { _, newValue in
-                settings.setTranslationService(newValue)
-            }
             .navigationTitle("ViewTitle.More")
         }
     }
@@ -56,56 +34,58 @@ struct MoreView: View {
     @ViewBuilder
     private var generalSection: some View {
         Section {
-            Picker("デフォルトタブ", selection: $settings.startupTab) {
-                Text("フィード").tag(0)
-                Text("求人").tag(1)
-                Text("展示").tag(2)
+            Picker("More.General.StartupTab", selection: $settings.startupTab) {
+                Text("Tab.Feed").tag(TabType.feed.rawValue)
+                Text("Tab.Jobs").tag(TabType.jobs.rawValue)
+                Text("Tab.Show").tag(TabType.show.rawValue)
             }
-            NavigationLink("キャッシュ管理", value: ViewPath.moreCache)
+            NavigationLink("More.General.Cache", value: ViewPath.moreCache)
         } header: {
-            Text("一般")
+            Text("More.General")
         }
     }
 
     @ViewBuilder
     private var feedSection: some View {
         Section {
-            Picker("並べ替え", selection: $settings.feedSort) {
-                Text("トップ").tag(HNStoryType.top)
-                Text("新しい順").tag(HNStoryType.new)
-                Text("ベスト").tag(HNStoryType.best)
+            Picker("More.Feed.Sort", selection: $settings.feedSort) {
+                ForEach(HNStoryType.feedSorts, id: \.self) { sort in
+                    Text(sort.sortTitle).tag(sort)
+                }
             }
-            Picker("ページの記事数", selection: $settings.pageStoryCount) {
-                Text("10件").tag(10)
-                Text("20件").tag(20)
-                Text("30件").tag(30)
+            Picker("More.Feed.PageSize", selection: $settings.pageStoryCount) {
+                ForEach([10, 20, 30], id: \.self) { count in
+                    Text("More.Feed.PageSize.Count \(count)").tag(count)
+                }
             }
         } header: {
-            Text("フィード")
+            Text("Tab.Feed")
         }
     }
 
     @ViewBuilder
     private var languageSection: some View {
         Section {
-            Picker("翻訳サービス", selection: $settings.translationService) {
-                Text("Google翻訳").tag(0)
-                Text("Apple翻訳").tag(1)
+            Picker("More.Language.Service", selection: $settings.translationService) {
+                Text("More.Language.Service.Google").tag(0)
+                Text("More.Language.Service.Apple").tag(1)
             }
-            Picker("タイトルおよび内容", selection: $settings.titleLanguage) {
-                Text("日本語").tag(0)
-                Text("英語").tag(1)
+            Picker("More.Language.Titles", selection: $settings.titleLanguage) {
+                Text("Shared.Japanese").tag(0)
+                Text("Shared.English").tag(1)
             }
-            Picker("コメント", selection: $settings.commentLanguage) {
-                Text("日本語").tag(0)
-                Text("英語").tag(1)
+            Picker("More.Language.Comments", selection: $settings.commentLanguage) {
+                Text("Shared.Japanese").tag(0)
+                Text("Shared.English").tag(1)
             }
-            Picker("記事", selection: $settings.linkLanguage) {
-                Text("日本語").tag(0)
-                Text("英語").tag(1)
+            Picker("More.Language.Articles", selection: $settings.linkLanguage) {
+                Text("Shared.Japanese").tag(0)
+                Text("Shared.English").tag(1)
             }
         } header: {
-            Text("言語")
+            Text("More.Language")
+        } footer: {
+            Text("More.Language.Footer")
         }
     }
 
@@ -114,14 +94,16 @@ struct MoreView: View {
         Section {
             Link(destination: URL(string: "https://github.com/katagaki/HackersJP")!) {
                 HStack {
-                    Text(String(localized: "More.GitHub"))
+                    Text("More.GitHub")
                     Spacer()
-                    Text("katagaki/HackersJP")
+                    Text(verbatim: "katagaki/HackersJP")
                         .foregroundStyle(.secondary)
                 }
             }
             .tint(.primary)
             NavigationLink("More.Attributions", value: ViewPath.moreAttributions)
+        } footer: {
+            Text(verbatim: "\(settings.versionNumber) (\(settings.buildNumber))")
         }
     }
 }

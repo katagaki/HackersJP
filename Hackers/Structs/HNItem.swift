@@ -11,7 +11,7 @@ struct HNItem: Codable {
     var id: Int
     var deleted: Bool?
     var type: String
-    var by: String
+    var by: String?
     var time: Int64
     var text: String?
     var dead: Bool?
@@ -23,4 +23,8 @@ struct HNItem: Codable {
     var title: String?
     var parts: [Int]?
     var descendants: Int?
+
+    var isRemoved: Bool {
+        deleted == true || dead == true
+    }
 }

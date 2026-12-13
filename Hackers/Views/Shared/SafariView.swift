@@ -34,3 +34,8 @@ struct SafariView: UIViewControllerRepresentable {
 
     }
 }
+
+struct PresentedURL: Identifiable {
+    var id: URL { url }
+    let url: URL
+}
